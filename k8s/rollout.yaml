@@ -1,0 +1,60 @@
+# Rollout (Argo Rollouts): Deployment와 거의 같지만, 새 버전을 "조금씩" 내보내는 전략(canary)을 쓸 수 있음.
+# 6~7단계의 Deployment(롤링 업데이트)를 8단계에서 이것으로 바꿈. 파드 틀(template)은 그대로.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: cicd-study
+  namespace: cicd-study
+  labels:
+    app: cicd-study
+spec:
+  replicas: 4                    # 25% 단위로 나눠 보려고 4개 (1개 = 25%)
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: cicd-study
+  strategy:
+    canary:
+      # 트래픽 분배 장치(Ingress, 서비스 메시)가 없으므로 "파드 개수 비율"로 트래픽을 나눔.
+      # Service가 Ready인 파드에 고르게 보내므로, 새 버전 파드 1/4 ≈ 요청의 25%.
+      steps:
+        - setWeight: 25          # 새 버전 1개 + 옛 버전 3개
+        - pause: {duration: 60s} # 1분 지켜봄 (여기서 문제가 보이면 abort → 옛 버전으로 복귀)
+        - setWeight: 50          # 새 버전 2개 + 옛 버전 2개
+        - pause: {duration: 60s}
+        # 마지막 단계가 끝나면 100%로 전환하고 옛 버전 파드를 내림
+  template:
+    metadata:
+      labels:
+        app: cicd-study
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: app
+          image: ghcr.io/hsbhin01/cicd-study:sha-defefcd
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

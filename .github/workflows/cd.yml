@@ -87,10 +87,11 @@ jobs:
           echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-  # GitOps: 새 이미지 태그로 k8s/deployment.yaml을 바꾸는 "배포 PR"을 만듭니다.
+  # GitOps: 새 이미지 태그로 k8s/rollout.yaml을 바꾸는 "배포 PR"을 만듭니다.
   # 사람이 그 PR을 머지하면 ArgoCD가 감지해서 배포합니다 (= Continuous Delivery: 배포 직전에 사람의 승인).
   # main에 직접 push하지 않는 이유: ruleset이 막고 있고, 예외를 두면 CI 없이 main을 바꿀 수 있는 통로가 생김.
-  # GITHUB_TOKEN으로 만든 PR에서는 pull_request 이벤트로 CI가 돌지 않으므로, CI를 workflow_dispatch로 직접 실행합니다.
+  # GITHUB_TOKEN(봇)이 만든 PR의 CI는 바로 돌지 않고 "Approve and run"을 기다립니다 (GitHub의 안전장치).
+  # 즉, 사람이 ① CI 실행을 승인하고 ② 머지해야 배포됩니다.
   open-deploy-pr:
     needs: build-and-push
     if: github.ref == 'refs/heads/main'
@@ -98,7 +99,6 @@ jobs:
     permissions:
       contents: write          # deploy/* 브랜치 push (main은 ruleset이 계속 보호)
       pull-requests: write     # PR 생성, 이전 배포 PR 닫기
-      actions: write           # 그 브랜치에서 CI 실행 (workflow_dispatch)
     env:
       TAG: ${{ needs.build-and-push.outputs.tag }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -111,7 +111,7 @@ jobs:
       - name: Push deploy branch
         id: branch
         run: |
-          sed -i -E "s|(image: ${REGISTRY}/${IMAGE_NAME}):sha-[0-9a-f]+|\1:${TAG}|" k8s/deployment.yaml
+          sed -i -E "s|(image: ${REGISTRY}/${IMAGE_NAME}):sha-[0-9a-f]+|\1:${TAG}|" k8s/rollout.yaml
           if git diff --quiet k8s/; then echo "already ${TAG}"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           BRANCH="deploy/${TAG}"
           git config user.name "github-actions[bot]"
@@ -122,7 +122,7 @@ jobs:
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Open deploy PR and run CI on it
+      - name: Open deploy PR
         if: steps.branch.outputs.changed == 'true'
         env:
           BRANCH: ${{ steps.branch.outputs.branch }}
@@ -133,5 +133,4 @@ jobs:
           done
           gh pr create --base main --head "$BRANCH" --title "deploy: ${TAG}" \
             --body "Image \`${REGISTRY}/${IMAGE_NAME}:${TAG}\` was built from ${GITHUB_SHA}. Merge to deploy (ArgoCD syncs k8s/)."
-          gh workflow run ci.yml --ref "$BRANCH"
           echo "### Deploy PR opened for \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"

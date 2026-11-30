@@ -19,3 +19,5 @@ spec:
     automated:
       selfHeal: true             # 누가 클러스터를 직접 바꾸면(kubectl set image 등) Git 상태로 되돌림
       prune: true                # Git에서 지운 리소스는 클러스터에서도 지움
+    syncOptions:
+      - PruneLast=true           # 지우는 것은 맨 마지막에 (Deployment→Rollout 교체 때 새 파드가 뜬 뒤 옛 것을 지움)
