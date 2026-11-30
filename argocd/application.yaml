@@ -1,0 +1,18 @@
+# ArgoCD Application: "이 Git 저장소의 이 폴더를, 이 클러스터의 이 namespace에 맞춰라"
+# k8s/ 밖에 두는 이유: ArgoCD가 감시하는 폴더(k8s/) 안에 자기 설정이 섞이지 않게 하려는 것.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cicd-study
+  namespace: argocd              # Application 자체는 ArgoCD의 namespace에 만듦
+spec:
+  project: default
+  source:                        # 원하는 상태가 적힌 곳 (Git)
+    repoURL: https://github.com/hsbhin01/cicd-study.git
+    targetRevision: main         # main 브랜치의 최신 커밋을 따라감
+    path: k8s                    # 이 폴더의 매니페스트만 적용
+  destination:                   # 적용할 곳 (클러스터)
+    server: https://kubernetes.default.svc   # ArgoCD가 설치된 바로 이 클러스터
+    namespace: cicd-study
+  # syncPolicy를 적지 않음 = 수동 동기화.
+  # Git과 다르면 OutOfSync로 "알려만" 주고, Sync 버튼을 눌러야 적용함. (뒤에서 자동으로 바꿔 봄)
