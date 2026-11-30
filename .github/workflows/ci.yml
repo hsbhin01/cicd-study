@@ -6,6 +6,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # CD가 만든 배포 PR(deploy/*)에서 CI를 돌리기 위한 수동/자동 실행
+  # (GITHUB_TOKEN으로 만든 PR은 pull_request 이벤트로 워크플로우가 실행되지 않음)
+  workflow_dispatch:
 
 # GITHUB_TOKEN 권한 최소화: 코드 읽기만 허용
 permissions:

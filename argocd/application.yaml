@@ -14,5 +14,8 @@ spec:
   destination:                   # 적용할 곳 (클러스터)
     server: https://kubernetes.default.svc   # ArgoCD가 설치된 바로 이 클러스터
     namespace: cicd-study
-  # syncPolicy를 적지 않음 = 수동 동기화.
-  # Git과 다르면 OutOfSync로 "알려만" 주고, Sync 버튼을 눌러야 적용함. (뒤에서 자동으로 바꿔 봄)
+  # syncPolicy가 없으면 수동 동기화: Git과 다르면 OutOfSync로 "알려만" 주고 Sync 버튼을 기다림.
+  syncPolicy:
+    automated:
+      selfHeal: true             # 누가 클러스터를 직접 바꾸면(kubectl set image 등) Git 상태로 되돌림
+      prune: true                # Git에서 지운 리소스는 클러스터에서도 지움

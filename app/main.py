@@ -1,7 +1,12 @@
+import os
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 app = FastAPI(title="cicd-study")
+
+# 이미지를 빌드할 때 CD가 넣어 주는 값 (예: sha-0771562). 로컬/테스트에서는 "dev".
+APP_VERSION = os.getenv("APP_VERSION", "dev")
 
 
 class Item(BaseModel):
@@ -15,6 +20,12 @@ _items: dict[int, Item] = {}
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/version")
+def version() -> dict[str, str]:
+    """지금 응답하는 파드가 어떤 이미지(커밋)인지 확인용."""
+    return {"version": APP_VERSION}
 
 
 @app.get("/items")
