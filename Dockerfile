@@ -27,6 +27,10 @@ COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/app /app/app
 
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+
+# 빌드할 때 받은 버전을 앱에 전달 (cd.yml의 build-args). 맨 뒤에 두어 위 레이어 캐시에 영향을 주지 않음.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 USER appuser
 EXPOSE 8000
 

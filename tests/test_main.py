@@ -18,6 +18,12 @@ def test_health():
     assert res.json() == {"status": "ok"}
 
 
+def test_version_defaults_to_dev():
+    res = client.get("/version")
+    assert res.status_code == 200
+    assert res.json() == {"version": "dev"}
+
+
 def test_list_items():
     assert client.get("/items").json() == {}
 
