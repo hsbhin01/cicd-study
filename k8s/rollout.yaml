@@ -33,7 +33,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: app
-          image: ghcr.io/hsbhin01/cicd-study:sha-defefcd
+          image: ghcr.io/hsbhin01/cicd-study:sha-84503cf
           ports:
             - containerPort: 8000
           readinessProbe:
