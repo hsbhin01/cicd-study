@@ -1,0 +1,56 @@
+# Deployment: "이 이미지로 파드를 몇 개 띄워 두라"는 원하는 상태(desired state)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cicd-study
+  namespace: cicd-study
+  labels:
+    app: cicd-study
+spec:
+  replicas: 2                    # 파드 2개. 하나가 죽거나 교체되는 중에도 서비스 유지
+  selector:
+    matchLabels:
+      app: cicd-study            # 이 라벨을 가진 파드를 이 Deployment가 관리
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0          # 교체 중에도 준비된 파드가 2개 아래로 내려가지 않게
+      maxSurge: 1                # 새 파드를 1개씩 더 띄운 뒤 옛 파드를 내림
+  template:                      # 파드를 찍어내는 틀
+    metadata:
+      labels:
+        app: cicd-study
+    spec:
+      securityContext:
+        runAsNonRoot: true       # root로 실행하려 하면 쿠버네티스가 거부
+        runAsUser: 10001         # Dockerfile의 appuser와 같은 UID
+      containers:
+        - name: app
+          # latest가 아니라 불변 태그(sha-...)로 지정 → 무엇이 떠 있는지 정확히 알 수 있음
+          image: ghcr.io/hsbhin01/cicd-study:sha-7f83685
+          ports:
+            - containerPort: 8000
+          # readiness: 요청을 받을 준비가 됐나? 실패하면 Service가 이 파드로 트래픽을 보내지 않음
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          # liveness: 살아 있나? 연속으로 실패하면 컨테이너를 재시작
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:            # 스케줄링할 때 확보하는 최소량
+              cpu: 50m
+              memory: 64Mi
+            limits:              # 넘으면 제한(CPU) 또는 강제 종료(메모리)
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

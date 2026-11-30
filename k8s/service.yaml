@@ -1,0 +1,12 @@
+# Service: 파드들 앞의 고정된 주소. 파드가 바뀌어도(IP가 바뀌어도) 이 이름으로 접근
+apiVersion: v1
+kind: Service
+metadata:
+  name: cicd-study
+  namespace: cicd-study
+spec:
+  selector:
+    app: cicd-study              # 이 라벨을 가진 "준비된(Ready)" 파드로만 트래픽 전달
+  ports:
+    - port: 80                   # Service가 받는 포트
+      targetPort: 8000           # 파드(uvicorn)가 듣는 포트

@@ -7,7 +7,9 @@ on:
     branches: [main]
     paths-ignore:             # 문서만 바뀐 경우에는 이미지를 새로 만들지 않음
       - "notes/**"
+      - "docs/**"
       - "**.md"
+      - "k8s/**"              # 배포 설정만 바뀐 경우 이미지를 다시 만들지 않음 (봇이 k8s/를 커밋할 때 무한 반복 방지에도 도움)
   workflow_dispatch:          # Actions 화면에서 수동 실행 버튼
 
 permissions:
