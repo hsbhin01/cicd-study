@@ -27,7 +27,7 @@ spec:
       containers:
         - name: app
           # latest가 아니라 불변 태그(sha-...)로 지정 → 무엇이 떠 있는지 정확히 알 수 있음
-          image: ghcr.io/hsbhin01/cicd-study:sha-defefcd
+          image: ghcr.io/hsbhin01/cicd-study:sha-3b4a3df
           ports:
             - containerPort: 8000
           # readiness: 요청을 받을 준비가 됐나? 실패하면 Service가 이 파드로 트래픽을 보내지 않음
