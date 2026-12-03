@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .coverage
+
+# macOS Finder 메타데이터
+.DS_Store
+# Office가 파일을 열어 둔 동안 만드는 잠금 파일 (예: docs/~$deck.pptx)
+~$*
