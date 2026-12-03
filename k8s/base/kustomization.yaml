@@ -1,0 +1,7 @@
+# Kustomize base: 환경에 상관없이 공통인 리소스 목록.
+# 직접 배포하지 않고, overlays/dev, overlays/prod가 이것을 가져다 "차이만" 덧붙임.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rollout.yaml
+  - service.yaml

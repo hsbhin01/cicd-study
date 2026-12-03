@@ -1,5 +1,5 @@
 # 앱 전용 공간. 다른 리소스와 섞이지 않고, 지울 때도 한 번에 지울 수 있음.
-# 파일 이름 앞의 00-: `kubectl apply -f k8s/`는 파일 이름 순서로 적용하므로 namespace가 먼저 만들어지게 함.
+# prod 환경의 namespace. 6~8단계부터 쓰던 이름(cicd-study)을 그대로 써서, 구조만 바꾸고 실행 중인 파드는 건드리지 않음.
 apiVersion: v1
 kind: Namespace
 metadata:

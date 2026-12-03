@@ -1,0 +1,5 @@
+# dev 환경의 namespace. prod와 같은 클러스터를 쓰지만 공간을 나눔 (실무에서는 클러스터 자체를 나누는 경우가 많음).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cicd-study-dev

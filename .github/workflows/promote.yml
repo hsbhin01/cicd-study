@@ -1,0 +1,68 @@
+name: Promote
+
+# dev에서 확인한 이미지를 prod로 올리는 "승격 PR"을 만듭니다.
+# 이미지를 새로 빌드하지 않고, dev가 쓰는 태그를 prod overlay에 그대로 복사합니다 (빌드는 한 번, 배포는 여러 번).
+# 실행: Actions 화면 → Promote → Run workflow (또는 gh workflow run promote.yml)
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "prod에 올릴 태그 (비우면 지금 dev의 태그)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write          # promote/* 브랜치 push (main은 ruleset이 계속 보호)
+  pull-requests: write     # PR 생성, 이전 승격 PR 닫기
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  open-promote-pr:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0           # dev 배포 이력(git log)을 확인하려면 전체 이력 필요
+
+      - name: Push promote branch
+        id: branch
+        run: |
+          DEV_TAG=$(sed -nE 's/^ *newTag: (sha-[0-9a-f]+).*/\1/p' k8s/overlays/dev/kustomization.yaml)
+          TAG="${INPUT_TAG:-$DEV_TAG}"
+          if ! [[ "$TAG" =~ ^sha-[0-9a-f]{7}$ ]]; then echo "invalid tag: $TAG"; exit 1; fi
+          # dev에 배포된 적 없는 태그는 올리지 않음 (dev를 건너뛰는 승격 방지)
+          if [ "$TAG" != "$DEV_TAG" ] && ! git log --format=%s -- k8s/overlays/dev/kustomization.yaml | grep -q "${TAG}"; then
+            echo "${TAG} was never deployed to dev"; exit 1
+          fi
+          sed -i -E "s|(newTag: )sha-[0-9a-f]+|\1${TAG}|" k8s/overlays/prod/kustomization.yaml
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if git diff --quiet k8s/; then echo "prod is already ${TAG}"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          BRANCH="promote/${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "promote(prod): ${TAG}"
+          git push -f origin "$BRANCH"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open promote PR
+        if: steps.branch.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ steps.branch.outputs.branch }}
+          TAG: ${{ steps.branch.outputs.tag }}
+        run: |
+          for n in $(gh pr list --state open --json number,headRefName -q '.[] | select(.headRefName | startswith("promote/")) | .number'); do
+            gh pr close "$n" --delete-branch --comment "Superseded by ${TAG}"
+          done
+          gh pr create --base main --head "$BRANCH" --title "promote(prod): ${TAG}" \
+            --body "Promote \`${TAG}\` (already running in dev) to prod. Merge to deploy (ArgoCD syncs k8s/overlays/prod)."
+          echo "### prod promote PR opened for \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"

@@ -1,23 +1,23 @@
-# ArgoCD Application: "이 Git 저장소의 이 폴더를, 이 클러스터의 이 namespace에 맞춰라"
-# k8s/ 밖에 두는 이유: ArgoCD가 감시하는 폴더(k8s/) 안에 자기 설정이 섞이지 않게 하려는 것.
+# ArgoCD Application (prod): "이 Git 저장소의 k8s/overlays/prod를 cicd-study namespace에 맞춰라"
+# path에 kustomization.yaml이 있으면 ArgoCD가 Kustomize로 렌더링한 결과를 적용함 (kubectl kustomize와 같음).
+# k8s/ 밖에 두는 이유: ArgoCD가 감시하는 폴더 안에 자기 설정이 섞이지 않게 하려는 것.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cicd-study
+  name: cicd-study-prod
   namespace: argocd              # Application 자체는 ArgoCD의 namespace에 만듦
 spec:
   project: default
   source:                        # 원하는 상태가 적힌 곳 (Git)
     repoURL: https://github.com/hsbhin01/cicd-study.git
     targetRevision: main         # main 브랜치의 최신 커밋을 따라감
-    path: k8s                    # 이 폴더의 매니페스트만 적용
+    path: k8s/overlays/prod
   destination:                   # 적용할 곳 (클러스터)
     server: https://kubernetes.default.svc   # ArgoCD가 설치된 바로 이 클러스터
     namespace: cicd-study
-  # syncPolicy가 없으면 수동 동기화: Git과 다르면 OutOfSync로 "알려만" 주고 Sync 버튼을 기다림.
   syncPolicy:
     automated:
       selfHeal: true             # 누가 클러스터를 직접 바꾸면(kubectl set image 등) Git 상태로 되돌림
       prune: true                # Git에서 지운 리소스는 클러스터에서도 지움
     syncOptions:
-      - PruneLast=true           # 지우는 것은 맨 마지막에 (Deployment→Rollout 교체 때 새 파드가 뜬 뒤 옛 것을 지움)
+      - PruneLast=true           # 지우는 것은 맨 마지막에 (새 것이 뜬 뒤 옛 것을 지움)
