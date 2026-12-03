@@ -8,4 +8,4 @@ resources:
   - ../../base
 images:
   - name: ghcr.io/hsbhin01/cicd-study
-    newTag: sha-84503cf
+    newTag: sha-67a4ea1
