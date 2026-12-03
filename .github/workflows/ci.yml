@@ -99,3 +99,21 @@ jobs:
           format: table
           exit-code: "1"
           skip-setup-trivy: true     # 앞 step에서 설치한 trivy 재사용
+
+  # k8s 매니페스트가 깨지지 않았는지 확인: ArgoCD가 하는 것과 같은 렌더링(kustomize build)을 PR에서 미리 해 봄.
+  # 깨진 채로 머지되면 ArgoCD가 "ComparisonError"로 멈추고, 그때서야 알게 됨.
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Render overlays
+        run: |
+          for env in dev prod; do
+            echo "::group::$env"
+            kubectl kustomize "k8s/overlays/$env" | tee "/tmp/$env.yaml"
+            echo "::endgroup::"
+            # 태그 없는 이미지(= latest)가 나가면 안 됨
+            grep -qE 'image: ghcr.io/.+:sha-[0-9a-f]{7}$' "/tmp/$env.yaml" || { echo "$env: image tag missing"; exit 1; }
+          done

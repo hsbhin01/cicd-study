@@ -87,7 +87,8 @@ jobs:
           echo "${{ steps.meta.outputs.tags }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-  # GitOps: 새 이미지 태그로 k8s/rollout.yaml을 바꾸는 "배포 PR"을 만듭니다.
+  # GitOps: 새 이미지 태그로 k8s/overlays/dev의 newTag를 바꾸는 "dev 배포 PR"을 만듭니다.
+  # (prod는 dev에서 확인한 뒤 promote.yml로 따로 올림)
   # 사람이 그 PR을 머지하면 ArgoCD가 감지해서 배포합니다 (= Continuous Delivery: 배포 직전에 사람의 승인).
   # main에 직접 push하지 않는 이유: ruleset이 막고 있고, 예외를 두면 CI 없이 main을 바꿀 수 있는 통로가 생김.
   # GITHUB_TOKEN(봇)이 만든 PR의 CI는 바로 돌지 않고 "Approve and run"을 기다립니다 (GitHub의 안전장치).
@@ -111,13 +112,13 @@ jobs:
       - name: Push deploy branch
         id: branch
         run: |
-          sed -i -E "s|(image: ${REGISTRY}/${IMAGE_NAME}):sha-[0-9a-f]+|\1:${TAG}|" k8s/rollout.yaml
+          sed -i -E "s|(newTag: )sha-[0-9a-f]+|\1${TAG}|" k8s/overlays/dev/kustomization.yaml
           if git diff --quiet k8s/; then echo "already ${TAG}"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           BRANCH="deploy/${TAG}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git commit -am "deploy: ${TAG}"
+          git commit -am "deploy(dev): ${TAG}"
           git push -f origin "$BRANCH"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -131,6 +132,6 @@ jobs:
           for n in $(gh pr list --state open --json number,headRefName -q '.[] | select(.headRefName | startswith("deploy/")) | .number'); do
             gh pr close "$n" --delete-branch --comment "Superseded by ${TAG}"
           done
-          gh pr create --base main --head "$BRANCH" --title "deploy: ${TAG}" \
-            --body "Image \`${REGISTRY}/${IMAGE_NAME}:${TAG}\` was built from ${GITHUB_SHA}. Merge to deploy (ArgoCD syncs k8s/)."
-          echo "### Deploy PR opened for \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+          gh pr create --base main --head "$BRANCH" --title "deploy(dev): ${TAG}" \
+            --body "Image \`${REGISTRY}/${IMAGE_NAME}:${TAG}\` was built from ${GITHUB_SHA}. Merge to deploy to dev (ArgoCD syncs k8s/overlays/dev). Promote to prod with the Promote workflow."
+          echo "### dev deploy PR opened for \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"

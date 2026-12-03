@@ -1,0 +1,13 @@
+# dev = base + "작고 빠르게".
+# CD가 새 이미지를 만들면 이 파일의 newTag를 바꾸는 배포 PR을 엶 → dev에 먼저 배포.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cicd-study-dev
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: ghcr.io/hsbhin01/cicd-study
+    newTag: sha-84503cf
+patches:
+  - path: rollout-patch.yaml     # base의 Rollout에서 바꿀 부분만

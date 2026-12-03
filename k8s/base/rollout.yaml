@@ -1,10 +1,10 @@
 # Rollout (Argo Rollouts): Deployment와 거의 같지만, 새 버전을 "조금씩" 내보내는 전략(canary)을 쓸 수 있음.
 # 6~7단계의 Deployment(롤링 업데이트)를 8단계에서 이것으로 바꿈. 파드 틀(template)은 그대로.
+# base: 모든 환경에 공통인 원본. namespace와 이미지 태그는 overlays/{dev,prod}가 정함.
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
   name: cicd-study
-  namespace: cicd-study
   labels:
     app: cicd-study
 spec:
@@ -33,7 +33,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: app
-          image: ghcr.io/hsbhin01/cicd-study:sha-84503cf
+          image: ghcr.io/hsbhin01/cicd-study   # 태그는 overlay의 images.newTag가 붙임 (환경마다 다름)
           ports:
             - containerPort: 8000
           readinessProbe:

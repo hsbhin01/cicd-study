@@ -1,0 +1,13 @@
+# base Rollout에 겹쳐 쓸 부분만 적음 (나머지는 base 그대로).
+# dev는 빨리 확인하는 곳이므로 파드 2개, canary 대기도 짧게.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: cicd-study
+spec:
+  replicas: 2
+  strategy:
+    canary:
+      steps:                     # 목록(list)은 합쳐지지 않고 통째로 바뀜
+        - setWeight: 50
+        - pause: {duration: 10s}

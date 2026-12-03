@@ -1,0 +1,11 @@
+# prod = base 그대로 (replicas 4, canary 25% → 50% → 100%) + namespace + 이미지 태그.
+# 태그는 promote 워크플로우가 dev에서 검증된 태그를 복사하는 PR로만 바뀜 (빌드는 한 번, 배포는 여러 번).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cicd-study            # 모든 리소스의 metadata.namespace를 이 값으로
+resources:
+  - namespace.yaml
+  - ../../base
+images:
+  - name: ghcr.io/hsbhin01/cicd-study
+    newTag: sha-84503cf
