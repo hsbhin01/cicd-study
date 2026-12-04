@@ -5,5 +5,7 @@ resources:
   - postgres.yaml          # DB (CloudNativePG)
   - rollout.yaml           # 앱
   - service.yaml           # 앱 앞의 고정 주소 (사용자 트래픽)
+  - service-canary.yaml    # 새 버전 파드만 (자동 검사용)
+  - analysis.yaml          # canary 자동 검사 규칙
   - ingress.yaml           # 외부 접속 주소
   - pdb.yaml

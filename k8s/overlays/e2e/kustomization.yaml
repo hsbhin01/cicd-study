@@ -1,0 +1,19 @@
+# e2e = dev와 같은 설정을 별도 namespace에 띄워 자동 테스트하는 용도 (scripts/e2e.sh가 사용).
+# ArgoCD는 이 폴더를 보지 않음. 테스트가 끝나면 namespace째 지움.
+# 이미지 태그 "e2e"는 scripts/e2e.sh가 실제 테스트할 이미지로 바꿔 적용함.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cicd-study-e2e
+resources:
+  - ../dev
+images:
+  - name: ghcr.io/hsbhin01/cicd-study
+    newTag: e2e
+patches:
+  - target:
+      kind: Ingress
+      name: cicd-study
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: e2e.cicd-study.localhost

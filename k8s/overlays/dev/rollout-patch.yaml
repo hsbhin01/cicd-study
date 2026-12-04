@@ -10,4 +10,4 @@ spec:
     canary:
       steps:                     # 목록(list)은 합쳐지지 않고 통째로 바뀜
         - setWeight: 50
-        - pause: {duration: 10s}
+        - pause: {duration: 20s}   # 이 동안 자동 검사(10초 간격)가 2~3번 실행됨

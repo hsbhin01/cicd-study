@@ -1,0 +1,22 @@
+# canary 자동 검사: 배포가 진행되는 동안 10초마다 새 버전 파드(cicd-study-canary)의 /readyz를 호출.
+# 실패(응답이 ok가 아님)가 2번 쌓이거나, 호출 오류(연결 실패, 5xx)가 4번 연속이면
+# Argo Rollouts가 배포를 abort → 옛 버전으로 되돌림 (사람이 지켜보지 않아도 됨).
+# 호출은 argo-rollouts 컨트롤러 파드가 하므로 namespace를 포함한 전체 주소를 씀.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: cicd-study-canary-check
+spec:
+  args:
+    - name: service
+    - name: namespace
+  metrics:
+    - name: canary-ready
+      interval: 10s
+      failureLimit: 1            # 실패 2번째에 abort
+      successCondition: result == "ok"
+      provider:
+        web:
+          url: "http://{{args.service}}.{{args.namespace}}.svc.cluster.local/readyz"
+          jsonPath: "{$.status}"
+          timeoutSeconds: 5
