@@ -31,6 +31,14 @@ spec:
         ingressClass:
           enabled: true
           isDefaultClass: true
+        providers:
+          kubernetesIngress:
+            # Ingress의 status에 접속 주소를 기록. 없으면 ArgoCD가 Ingress를 계속 Progressing으로 봄.
+            # NodePort Service에는 외부 IP가 없으므로(publishedService로는 비어 있음) 실제 접속 주소를 직접 지정.
+            publishedService:
+              enabled: false
+            ingressEndpoint:
+              ip: 127.0.0.1
         accessLog:
           enabled: true                  # 요청 로그 (어느 파드로 갔는지 추적)
         resources:
