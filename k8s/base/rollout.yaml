@@ -10,13 +10,30 @@ metadata:
 spec:
   replicas: 4                    # 25% 단위로 나눠 보려고 4개 (1개 = 25%)
   revisionHistoryLimit: 3
+  # 새 버전 파드가 이 시간 안에 Ready가 되지 못하면(예: 이미지 오류, probe 실패) 배포를 abort → 옛 버전 유지
+  progressDeadlineSeconds: 120
+  progressDeadlineAbort: true
   selector:
     matchLabels:
       app: cicd-study
   strategy:
     canary:
-      # 트래픽 분배 장치(Ingress, 서비스 메시)가 없으므로 "파드 개수 비율"로 트래픽을 나눔.
+      # 트래픽 분배 장치(서비스 메시 등)를 쓰지 않으므로 "파드 개수 비율"로 트래픽을 나눔.
       # Service가 Ready인 파드에 고르게 보내므로, 새 버전 파드 1/4 ≈ 요청의 25%.
+      canaryService: cicd-study-canary   # 새 버전 파드만 가리키도록 Argo Rollouts가 selector를 바꿈
+      # 자동 검사(analysis.yaml): 첫 단계(25%)가 끝난 뒤부터 배포가 끝날 때까지 계속 실행.
+      # 실패하면 pause 중이라도 즉시 abort.
+      analysis:
+        templates:
+          - templateName: cicd-study-canary-check
+        startingStep: 1
+        args:
+          - name: service
+            value: cicd-study-canary
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
       steps:
         - setWeight: 25          # 새 버전 1개 + 옛 버전 3개
         - pause: {duration: 60s} # 1분 지켜봄 (여기서 문제가 보이면 abort → 옛 버전으로 복귀)
@@ -28,6 +45,7 @@ spec:
       labels:
         app: cicd-study
     spec:
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -36,17 +54,31 @@ spec:
           image: ghcr.io/hsbhin01/cicd-study   # 태그는 overlay의 images.newTag가 붙임 (환경마다 다름)
           ports:
             - containerPort: 8000
+          env:
+            - name: DATABASE_URL       # CloudNativePG가 만든 Secret (postgres.yaml). Git에는 비밀번호가 없음
+              valueFrom:
+                secretKeyRef:
+                  name: cicd-study-db-app
+                  key: uri
+          # readiness: DB까지 연결되는가 → 실패하면 Service에서만 빠짐 (DB 장애 때 재시작 폭주 방지)
           readinessProbe:
             httpGet:
-              path: /health
+              path: /readyz
               port: 8000
             periodSeconds: 5
+            failureThreshold: 2
+          # liveness: 프로세스가 응답하는가 (DB와 무관) → 실패하면 컨테이너 재시작
           livenessProbe:
             httpGet:
-              path: /health
+              path: /livez
               port: 8000
             periodSeconds: 10
             failureThreshold: 3
+          # 종료 신호 전에 5초 대기: 그동안 Service/Ingress가 이 파드를 목록에서 빼므로 진행 중 요청이 끊기지 않음
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           resources:
             requests:
               cpu: 50m

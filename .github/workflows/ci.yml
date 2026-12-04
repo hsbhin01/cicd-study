@@ -117,3 +117,42 @@ jobs:
             # 태그 없는 이미지(= latest)가 나가면 안 됨
             grep -qE 'image: ghcr.io/.+:sha-[0-9a-f]{7}$' "/tmp/$env.yaml" || { echo "$env: image tag missing"; exit 1; }
           done
+
+  # 실제 클러스터(kind)에 이 PR의 코드와 매니페스트를 배포해 확인 (scripts/e2e.sh).
+  # 단위 테스트가 못 잡는 것: DB 연결, probe, Ingress, canary 자동 검사, 자동 롤백.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IMAGE: ghcr.io/hsbhin01/cicd-study:e2e-local   # 이 PR의 코드로 runner에서 빌드한 이미지 (push 안 함)
+      KIND_VERSION: v0.32.0                           # 로컬과 같은 버전 (kind-config.yaml의 노드 이미지와 짝)
+      KIND_SHA256: 50030de23cf40a18505f20426f6a8506bedf13c6e509244bd1fa9463721b0f54
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install kind (checksum verified)
+        run: |
+          curl -sSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_SHA256}  kind" | sha256sum -c -
+          sudo install kind /usr/local/bin/kind && rm kind
+
+      - name: Build image
+        run: docker build -t "$IMAGE" --build-arg APP_VERSION=e2e-local .
+
+      - name: Create cluster + platform charts
+        run: scripts/ci-platform.sh
+
+      - name: Load image into kind
+        run: kind load docker-image "$IMAGE" --name cicd
+
+      - name: E2E
+        run: scripts/e2e.sh
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get all,cluster.postgresql.cnpg.io,analysisrun -A || true
+          kubectl -n cicd-study-e2e describe rollout cicd-study || true
+          kubectl -n cicd-study-e2e logs -l app=cicd-study --tail=50 --prefix || true
+          kubectl -n argo-rollouts logs deploy/argo-rollouts --tail=100 || true
