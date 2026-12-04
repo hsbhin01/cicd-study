@@ -1,0 +1,19 @@
+# 외부(내 PC) → 앱. Traefik(argocd/apps/traefik.yaml)이 이 규칙을 읽어 라우팅.
+# host는 환경마다 다름: prod = cicd-study.localhost (이 값), dev = overlay가 바꿈.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cicd-study
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: cicd-study.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cicd-study
+                port:
+                  number: 80

@@ -1,0 +1,27 @@
+# CloudNativePG 오퍼레이터 (Helm 차트): PostgreSQL을 쿠버네티스 리소스(Cluster)로 관리.
+# 앱 쪽에서는 k8s/base/postgres.yaml에 "DB 1개 주세요"라고 선언만 하면
+# 오퍼레이터가 StatefulSet 대신 파드, PVC, Service(-rw/-ro), 접속 정보 Secret(-app)을 만들어 줌.
+# 비밀번호는 클러스터 안에서 생성되므로 Git에 비밀번호가 없음.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudnative-pg
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # postgresql.cnpg.io CRD가 앱보다 먼저
+spec:
+  project: default
+  source:
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: cloudnative-pg
+    targetRevision: 0.29.2               # 오퍼레이터 1.30.2. PostgreSQL 기본 이미지도 이 버전이 정함 (재현성)
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true             # CRD가 커서 client-side apply의 annotation 크기 제한을 넘음

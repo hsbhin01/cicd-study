@@ -1,4 +1,5 @@
-# prod = base 그대로 (replicas 4, canary 25% → 50% → 100%) + namespace + 이미지 태그.
+# prod = base (replicas 4, canary 25% → 50% → 100%) + namespace + 이미지 태그 + DB 2대.
+# 접속 주소: http://cicd-study.localhost (base의 Ingress host 그대로)
 # 태그는 promote 워크플로우가 dev에서 검증된 태그를 복사하는 PR로만 바뀜 (빌드는 한 번, 배포는 여러 번).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -9,3 +10,5 @@ resources:
 images:
   - name: ghcr.io/hsbhin01/cicd-study
     newTag: sha-67a4ea1
+patches:
+  - path: postgres-patch.yaml    # DB primary + standby

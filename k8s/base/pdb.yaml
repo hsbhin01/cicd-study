@@ -1,0 +1,11 @@
+# 노드 점검(drain) 같은 "계획된" 중단 때 앱 파드가 한꺼번에 내려가지 않게 함.
+# 배포(Rollout)나 장애로 인한 중단에는 적용되지 않음.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cicd-study
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: cicd-study

@@ -1,0 +1,9 @@
+# prod DB는 2대: primary 1 + standby 1 (스트리밍 복제).
+# primary 파드가 죽으면 CloudNativePG가 standby를 primary로 승격하고 cicd-study-db-rw Service를 옮김.
+# (kind는 노드가 1개라 노드 장애까지 막지는 못함. 실제 클러스터에서는 다른 노드에 배치됨)
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cicd-study-db
+spec:
+  instances: 2
