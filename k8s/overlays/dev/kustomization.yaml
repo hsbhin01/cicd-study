@@ -8,6 +8,6 @@ resources:
   - ../../base
 images:
   - name: ghcr.io/hsbhin01/cicd-study
-    newTag: sha-67a4ea1
+    newTag: sha-1ee3e41
 patches:
   - path: rollout-patch.yaml     # base의 Rollout에서 바꿀 부분만
