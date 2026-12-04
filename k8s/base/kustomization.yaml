@@ -1,7 +1,9 @@
-# Kustomize base: 환경에 상관없이 공통인 리소스 목록.
-# 직접 배포하지 않고, overlays/dev, overlays/prod가 이것을 가져다 "차이만" 덧붙임.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# 모든 환경에 공통인 원본. namespace와 이미지 태그는 overlays/{dev,prod}가 정함.
 resources:
-  - rollout.yaml
-  - service.yaml
+  - postgres.yaml          # DB (CloudNativePG)
+  - rollout.yaml           # 앱
+  - service.yaml           # 앱 앞의 고정 주소 (사용자 트래픽)
+  - ingress.yaml           # 외부 접속 주소
+  - pdb.yaml

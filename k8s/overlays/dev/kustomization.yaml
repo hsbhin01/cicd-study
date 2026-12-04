@@ -11,3 +11,10 @@ images:
     newTag: sha-67a4ea1
 patches:
   - path: rollout-patch.yaml     # base의 Rollout에서 바꿀 부분만
+  - target:                      # 접속 주소: http://dev.cicd-study.localhost
+      kind: Ingress
+      name: cicd-study
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.cicd-study.localhost

@@ -1,0 +1,24 @@
+# PostgreSQL (CloudNativePG Cluster): "이 namespace에 PostgreSQL 하나"라는 선언.
+# 오퍼레이터가 만들어 주는 것:
+#   - 파드 cicd-study-db-1 (instances가 2면 -2는 스트리밍 복제 standby, 장애 시 자동 승격)
+#   - Service cicd-study-db-rw (쓰기 = primary), -ro, -r
+#   - Secret cicd-study-db-app (username, password, uri) ← 앱이 DATABASE_URL로 읽음
+# PostgreSQL 이미지는 지정하지 않음: 고정된 오퍼레이터 버전(argocd/apps/cloudnative-pg.yaml)이 기본값을 정함.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cicd-study-db
+spec:
+  instances: 1                   # prod overlay가 2로 늘림
+  storage:
+    size: 1Gi                    # kind의 기본 StorageClass(local-path) → 노드 디스크
+  bootstrap:
+    initdb:
+      database: app
+      owner: app                 # 비밀번호는 오퍼레이터가 생성해 Secret에 저장
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

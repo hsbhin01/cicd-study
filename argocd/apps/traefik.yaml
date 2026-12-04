@@ -1,0 +1,48 @@
+# Traefik (Helm 차트): Ingress 컨트롤러. 브라우저/curl → localhost:80 → kind 노드 30080 → Traefik → 앱 Service
+#   http://cicd-study.localhost       → prod (namespace cicd-study)
+#   http://dev.cicd-study.localhost   → dev  (namespace cicd-study-dev)
+# *.localhost는 OS와 curl이 127.0.0.1로 해석하므로 /etc/hosts 수정이 필요 없음.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: 43.0.0               # Traefik v3.8.0
+    helm:
+      valuesObject:
+        deployment:
+          replicas: 1
+        service:
+          spec:
+            type: NodePort               # kind에는 LoadBalancer가 없으므로 노드 포트 + kind의 포트 매핑
+        ports:
+          web:
+            nodePort: 30080              # kind-config.yaml의 extraPortMappings와 같은 번호
+          websecure:
+            expose:
+              default: false             # 로컬은 HTTP만
+        ingressClass:
+          enabled: true
+          isDefaultClass: true
+        accessLog:
+          enabled: true                  # 요청 로그 (어느 파드로 갔는지 추적)
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {memory: 256Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
